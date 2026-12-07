@@ -13,5 +13,9 @@ def p1(inp):
 
 
 def p2(inp):
-    # Implementation for part 2
-    pass
+    new_inp = ""
+    d = {}
+    for i in "rvbgyo":
+        d[i] = inp.count(i)
+        new_inp += i*d[i]
+    return p1(new_inp)
