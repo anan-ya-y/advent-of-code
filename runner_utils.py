@@ -54,7 +54,7 @@ def run_day(module, year, day, sample=False):
             p2_etime = time.time()
             print("Part 2:\t", p2_ans, "\t", round(p2_etime-p2_stime, 5), "s")
         else:
-            p2_ans = -1
+            p2_ans = None
     else: # run as "main" function with tuple output. 
         stime = time.time()
         p1_ans, p2_ans = m.main(input)
