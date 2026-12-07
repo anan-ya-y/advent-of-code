@@ -45,6 +45,13 @@ def get_complex_space(input, keys="positions"):
 
     return space
 
+def product(arr):
+    prod = 1
+    for x in arr:
+        prod *= x
+    return prod
+
+
 
 
 ### If using bitmasks, I guess. 
