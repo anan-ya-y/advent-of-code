@@ -15,6 +15,15 @@ def write_ans(existing_answers, year, day, part, ans):
         json.dump(answers, f, indent=4)
     return existing_answers
 
+def set_token():
+    token = ""
+    if os.file.exists("AOCD_TOKEN"):
+        with open("AOCD_TOKEN", "r") as f:
+            token = f.read() 
+        os.environ["AOC_SESSION"] = token
+    else:
+        raise FileNotFoundError("File AOCD_TOKEN must be in this directory, with only the token in plain text.")
+
 #--------- RUN CODE ----------#
 
 # argument parsing
