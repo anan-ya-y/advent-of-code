@@ -76,7 +76,7 @@ def bfs(operations):
             continue
         if int(new_num) in visited:
             continue
-        if int(new_num) >= 9999:
+        if int(new_num) > 9999:
             continue
             
         visited.add(int(new_num))
