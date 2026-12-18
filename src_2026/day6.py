@@ -1,127 +1,139 @@
 import utils
 import numpy as np
+import math
 c = complex
-
-import matplotlib.pyplot as plt
-import networkx as nx
-
 
 def parse_input(inp):
     edges = []
-    node_ids = set()
     for i in inp:
         fr, to = i.split("-")
         to = to.split(",")
         edges.append((int(fr), [int(x) for x in to]))
-        node_ids.add(fr)
-        node_ids = node_ids.union(set(to))
 
-    node_ids = set([int(x) for x in node_ids])
-    return edges, node_ids
+    return edges
 
-def create_matrix(edges, nnodes):
-    adj_matrix = np.zeros((nnodes, nnodes))
-    adjidx_to_id = {}
-    id_to_adjidx = {}
-    nodecounter = 0
-
-    for i in edges:
-        fr, to = i
-        if fr not in id_to_adjidx:
-            adjidx_to_id[nodecounter] = fr
-            id_to_adjidx[fr] = nodecounter
-            nodecounter += 1
-
-
+def get_neighbor_graph(edges):
+    graph = {}
+    for e in edges:
+        fr, to = e
+        if fr not in graph:
+            graph[fr] = []
         for t in to:
-            if t not in id_to_adjidx:
-                adjidx_to_id[nodecounter] = t
-                id_to_adjidx[t] = nodecounter
-                nodecounter += 1
+            if t not in graph:
+                graph[t] = []
 
-            fr_idx = id_to_adjidx[fr]
-            t_idx = id_to_adjidx[t]
-            adj_matrix[fr_idx, t_idx] = 1
-            adj_matrix[t_idx, fr_idx] = 1
+            graph[fr].append(t)
+            graph[t].append(fr)
 
-    return adj_matrix, adjidx_to_id
-
-def remove_edges(adj_matrix):
-    sums = np.sum(adj_matrix, axis=0)
-    outside = np.where(sums <= 3)[0]
-    adj_matrix[outside, :] = 0
-    adj_matrix[:, outside] = 0
-    return adj_matrix
-
-def num_fours(adj_matrix):
-    sums = np.sum(adj_matrix, axis=0)
-    unique, counts = np.unique(sums, return_counts=True)
-    return dict(zip(unique, counts))[4]
+    return graph
 
        
 def p1(inp):
     inp = utils.split_and_strip(inp)
-    items, node_ids = parse_input(inp)
-    adj_matrix, adjidx_to_id = create_matrix(items, len(node_ids))
-    
-    while num_fours(adj_matrix) != 1:
-        adj_matrix = remove_edges(adj_matrix)
+    edges = parse_input(inp)
+    graph = get_neighbor_graph(edges)
 
-    center = np.where(np.sum(adj_matrix, axis=0) == 4)[0][0]
-    return adjidx_to_id[center] #+1 because it's all 1 indexed
+    # center point should be equidistant from corners. 
+    corners = [x for x in graph.keys() if len(graph[x]) == 2]
+    assert len(corners) == 4, ""
 
-def create_neighbor_graph(adj_matrix):
-    graph = {}
-    for i in range(len(adj_matrix)):
-        neighbors = np.where(adj_matrix[i] == 1)[0]
-        graph[i+1] = [int(x+1) for x in neighbors]
+    corner_bfs_results = []
+    for c in corners:
+        result = utils.bfs_with_neighbors(
+            neighbors=graph, 
+            start_vertex=c
+        )
+        corner_bfs_results.append(result)
 
-    return graph
+    for node in corner_bfs_results[0].keys():
+        distances = [c[node] for c in corner_bfs_results]
+        if len(set(distances)) == 1:
+            return node       
 
+    return -1
 
-def get_2026(neighbor_graph, id_to_adjidx, coord_1, coord_2, coord_3):
+def get_xy_coords(graph, corners, grid_width, node_id):
+    bfs_distances = utils.bfs_with_neighbors(
+        neighbors=graph, 
+        start_vertex=node_id
+    )
+    corner0 = bfs_distances[corners[0]]
+    corner1 = bfs_distances[[c for c in corners if utils.bfs_with_neighbors(graph, corners[0], c) == grid_width][0]]
 
-    
+    y = (corner0 + corner1 - grid_width) / 2
+    x = corner0-y
+    assert int(x) == x and int(y) == y, ""
+    return [int(x), int(y), 1]
 
-    
 def p2(inp):
+    def manhattan(a, b):
+        return abs(a[0]-b[0]) + abs(a[1]-b[1])
     inp = utils.split_and_strip(inp)
-    items, node_ids = parse_input(inp)
-    adj_matrix, adjidx_to_id = create_matrix(items, len(node_ids))
-    id_to_adjidx = {v:k for k, v in adjidx_to_id.items()}
-    graph = create_neighbor_graph(adj_matrix)
-    coordinates = get_2026(graph, id_to_adjidx, (47, 30), (29, 59), (56, 35))
+    edges = parse_input(inp)
+    graph = get_neighbor_graph(edges)
+    grid_width = int(math.sqrt(len(graph)))-1
 
-    adjidx_1 = id_to_adjidx[1]
-    adjidx_2 = id_to_adjidx[2]
-    adjidx_3 = id_to_adjidx[3]
+    corners = [x for x in graph.keys() if len(graph[x]) == 2]
+    assert len(corners) == 4, ""
+
+    node1_gt = [11,20] if len(edges) < 100 else [47,30]
+    node2_gt = [10,22] if len(edges) < 100 else [29,59]
+    node3_gt = [12,20] if len(edges) < 100 else [56,35]
+
+    target_node = 7 if len(edges) < 100 else 2026
+
+    xy = get_xy_coords(graph, corners, grid_width, target_node)
+    node1_xy = get_xy_coords(graph, corners, grid_width, 1)
+    node2_xy = get_xy_coords(graph, corners, grid_width, 2)
+    node3_xy = get_xy_coords(graph, corners, grid_width, 3)
 
     A = np.array([
-        [coordinates[adjidx_1].real, coordinates[adjidx_1].imag, 1], 
-        [coordinates[adjidx_2].real, coordinates[adjidx_2].imag, 1], 
-        [coordinates[adjidx_3].real, coordinates[adjidx_3].imag, 1], 
+        node1_xy, 
+        node2_xy, 
+        node3_xy
     ])
+    b = np.array([node1_gt, node2_gt, node3_gt])
 
-    b = np.array([
-        [47, 30], 
-        [29, 59], 
-        [56, 35]
-    ]) if len(node_ids) > 100 else \
-        np.array([
-        [11,20], 
-        [10,22], 
-        [12,20]
-    ])
-    
     x = np.linalg.solve(A, b)
-    adjidx_2026 = id_to_adjidx[2026 if len(node_ids) > 100 else 7]
-    print(np.array([[coordinates[adjidx_2026].real, coordinates[adjidx_2026].imag, 1]]) @ x)
+    ans = xy@x
+    return f"{int(ans[0])},{int(ans[1])}"
 
 
-    print(coordinates[adjidx_1])
-    print(coordinates[adjidx_2])
-    print(coordinates[adjidx_3])
-    print(b)
-    print(coordinates[adjidx_2026])
+
+    # ans = []
+    # for x in range(min(Ax, Bx, Cx) - grid_width, max(Ax, Bx, Cx) + grid_width):
+    #     for y in range(min(Ay, By, Cy) - grid_width, max(Ay, By, Cy) + grid_width):
+    #         pose = (x, y)
+    #         if manhattan(pose, node1_gt) != bfs_from_node1:
+    #             continue
+    #         if manhattan(pose, node2_gt) != bfs_from_node2:
+    #             continue
+    #         if manhattan(pose, node3_gt) != bfs_from_node3:
+    #             continue
+    #         if manhattan(pose, corners)
+    #         ans.append((x, y))
+
+    # print(ans)
+    return -1
 
 
+
+    # A = np.array([
+    #     [1, 0, 0, 1, 0, 0], 
+    #     [0, 1, 0, 0, 1, 0],
+    #     [0, 0, 1, 0, 0, 1],
+    #     [-1,1, 0, 0, 0, 0],
+    #     [0, 0, 0,-1, 1, 0],
+    #     [-1,0, 1, 0, 0, 0],
+    #     [0, 0, 0, -1, 0, 1],
+    #     [0, -1, 1, 0, 0, 0],
+    #     [0, 0, 0, 0, -1, 1]
+    # ])
+    # b = [bfs_from_node1, bfs_from_node2, bfs_from_node3, Bx-Ax, By-Ay, Cx-Ax, Cy-Ay, Cx-Bx, Cy-By]
+
+    # x = np.linalg.lstsq(A, b)
+
+    # print(A)
+    # print(b)
+
+    # print(x)
