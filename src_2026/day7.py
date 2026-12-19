@@ -76,7 +76,7 @@ def main(inp):
     p1 = solve("SHOVEL")
     p1_ans = f"{int(p1.real)},{int(p1.imag)}"
     print("---")
-    p2 = reverse_solve("X")
-    p2_ans = f"{int(p2.real)},{int(p2.imag)}"
+    # p2 = reverse_solve("X")
+    # p2_ans = f"{int(p2.real)},{int(p2.imag)}"
 
-    return p1_ans, p2_ans
+    return p1_ans, None #p2_ans

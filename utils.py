@@ -83,6 +83,8 @@ def lcm(a, b):
     return abs(a*b) // math.gcd(a, b)
 
 def to_base_n(dec_num, n):
+    if dec_num == 0:
+        return 0
     ans = 0
     ndigits = int(math.log(dec_num, n)) + 1
     for i in range(ndigits-1, -1, -1):
@@ -351,16 +353,16 @@ def reachability_with_neighbor_generator(start_vertex, neighbor_generator):
 # if target is None, returns dict of shortest path lengths to all other states. 
 # neighbor_generator: function that takes input (vertex, path to vertex) outputs list of all possible neighbors
 def bfs_with_neighbor_generator(neighbor_generator, start_vertex, target=None, \
-                                priorityfn=None, state_in_list=None):
+                                priorityfn=None, state_in_list=None, memory_efficient=False):
     
     k = bfs_return_path(neighbor_generator, start_vertex, target, \
-                               state_in_list, priorityfn)
+                               state_in_list, priorityfn, memory_efficient)
     if target is not None:
-        return len(k) - 1
+        return len(k) - 1 if type(k) == list else k - 1
     
     distances = {}
     for v, path in k.items():
-        distances[v] = len(path) - 1
+        distances[v] = len(path) - 1 if type(path) == list else path - 1
 
     return distances
 
@@ -368,15 +370,15 @@ def bfs_with_neighbor_generator(neighbor_generator, start_vertex, target=None, \
 # if target is None, returns dict of shortest paths lengths to all vertices. 
 # vertex_labels: list of vertices (YOUR labels)
 # neighbors: dict of vertex: list of neighbors
-def bfs_with_neighbors(neighbors:dict, start_vertex, target=None):
+def bfs_with_neighbors(neighbors:dict, start_vertex, target=None, memory_efficient=False):
     def neighbor_fn(x):
         x, path = x
         return neighbors[x]
-    return bfs_with_neighbor_generator(neighbor_fn, start_vertex, target)
+    return bfs_with_neighbor_generator(neighbor_fn, start_vertex, target, memory_efficient)
 
 # is_target is a function that takes in a vertex and returns True if it's the target.
 def bfs_return_path(neighbors_generator, start_vertex, target=None, \
-                    state_in_list=None, priority_fn=None):
+                    state_in_list=None, priority_fn=None, memory_efficient=False):
     if state_in_list is None:
         state_in_list = lambda x, l: x in l
     if priority_fn is None:
@@ -384,10 +386,13 @@ def bfs_return_path(neighbors_generator, start_vertex, target=None, \
 
     q = PriorityQueue()
     queue_counter = 0 # pq tiebreaker. 
-    q.put((priority_fn(start_vertex), queue_counter, start_vertex, [start_vertex]))
+    q.put((priority_fn(start_vertex), 
+           queue_counter, 
+           start_vertex, 
+           [start_vertex] if not memory_efficient else 1))
     queue_counter += 1 
     visited = set()
-    paths = {} # {vertex: path to vertex}
+    paths = {} # {vertex: path to vertex} if not memoryefficient; else {vertex:pathlen}
 
     # while len(q) > 0:
     while not q.empty():
@@ -405,10 +410,12 @@ def bfs_return_path(neighbors_generator, start_vertex, target=None, \
         for v in neighbors_generator((u, path)):
             if not state_in_list(v, visited):
                 # q.append((v, path + [v]))
-                q.put((priority_fn(v), queue_counter, v, path + [v]))
+                q.put((priority_fn(v),
+                        queue_counter,
+                        v, 
+                        path + [v] if not memory_efficient else path+1))
                 queue_counter += 1
     
-
     if target is not None: # we wanted the distance to a target.. which we didn't find
         return []
     return paths # we wanted all the paths 
